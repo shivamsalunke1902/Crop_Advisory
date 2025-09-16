@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crop Advisory Dashboard - AgroMind</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Light gray-blue background */
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        .phase-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .phase-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        /* Style for the timeline connectors */
+        .timeline-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 1.25rem; /* center of the icon */
+            top: 2.5rem; /* below the icon */
+            height: calc(100% - 1.5rem);
+            width: 2px;
+            background-color: #cbd5e1; /* cool-gray-300 */
+            z-index: -1;
+        }
+    </style>
+</head>
+<body class="flex h-screen">
+
+    <!-- Mock Sidebar for AgroMind -->
+    <aside class="w-64 bg-white shadow-lg p-6 hidden md:flex flex-col flex-shrink-0">
+        <div class="flex items-center mb-8">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-green-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+            <h1 class="text-2xl font-bold ml-2 text-gray-800">AgroMind</h1>
+        </div>
+        <nav class="space-y-2">
+            <a href="#" class="flex items-center px-4 py-2 text-gray-700 rounded-lg hover:bg-gray-100">
+                <i data-lucide="layout-dashboard"></i><span class="ml-3">Dashboard</span>
+            </a>
+            <a href="#" class="flex items-center px-4 py-2 text-white bg-green-600 rounded-lg shadow">
+                <i data-lucide="leaf"></i><span class="ml-3">Crop Advisory</span>
+            </a>
+            <a href="#" class="flex items-center px-4 py-2 text-gray-700 rounded-lg hover:bg-gray-100">
+                <i data-lucide="cloud-sun"></i><span class="ml-3">Weather</span>
+            </a>
+            <a href="#" class="flex items-center px-4 py-2 text-gray-700 rounded-lg hover:bg-gray-100">
+                <i data-lucide="shopping-cart"></i><span class="ml-3">Market Prices</span>
+            </a>
+            <a href="#" class="flex items-center px-4 py-2 text-gray-700 rounded-lg hover:bg-gray-100">
+                <i data-lucide="settings"></i><span class="ml-3">Settings</span>
+            </a>
+        </nav>
+        <div class="mt-auto p-4 bg-green-50 border border-green-200 rounded-lg text-center">
+            <h3 class="font-semibold text-green-800">Need Help?</h3>
+            <p class="text-sm text-green-700 mt-1">Contact our agri-experts for support.</p>
+            <button class="mt-3 w-full bg-green-600 text-white py-2 rounded-lg text-sm font-semibold hover:bg-green-700">Contact Us</button>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto p-6 md:p-10">
+        
+        <!-- Welcome Header -->
+        <header class="mb-8">
+            <h1 class="text-4xl font-bold text-gray-800">Crop Advisory Module</h1>
+            <p class="text-gray-600 mt-2">Enter your farm details to get a personalized, phase-wise crop plan.</p>
+        </header>
+
+        <!-- Main Container for Form and Dashboard -->
+        <div id="mainContainer">
+            
+            <!-- SECTION 1: CROP INPUT FORM -->
+            <section id="cropInputForm" class="bg-white p-8 rounded-2xl shadow-md transition-opacity duration-500 ease-in-out">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-6 border-b pb-4">1. Farmer Entry Section</h2>
+                <form id="advisoryForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Crop Name -->
+                    <div>
+                        <label for="cropName" class="block text-sm font-medium text-gray-700 mb-1">Crop Name</label>
+                        <select id="cropName" name="cropName" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                            <option value="">Select a Crop</option>
+                            <option value="Wheat">Wheat</option>
+                            <option value="Onion">Onion</option>
+                            <option value="Maize">Maize</option>
+                        </select>
+                    </div>
+
+                    <!-- Soil Type -->
+                    <div>
+                        <label for="soilType" class="block text-sm font-medium text-gray-700 mb-1">Soil Type</label>
+                        <select id="soilType" name="soilType" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                            <option>Sandy Loam</option>
+                            <option>Clay</option>
+                            <option>Silty</option>
+                            <option>Alluvial</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Soil pH -->
+                    <div>
+                        <label for="soilPh" class="block text-sm font-medium text-gray-700 mb-1">Soil pH: <span id="soilPhValue" class="font-bold text-green-600">6.5</span></label>
+                        <input type="range" id="soilPh" name="soilPh" min="4" max="9" step="0.1" value="6.5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Climate -->
+                     <div>
+                        <label for="climate" class="block text-sm font-medium text-gray-700 mb-1">Climate</label>
+                        <select id="climate" name="climate" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                            <option>Temperate</option>
+                            <option>Tropical</option>
+                            <option>Arid</option>
+                        </select>
+                    </div>
+
+                    <!-- Location -->
+                    <div>
+                        <label for="location" class="block text-sm font-medium text-gray-700 mb-1">Location / State</label>
+                        <input type="text" id="location" name="location" placeholder="e.g., Punjab" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                    </div>
+                    
+                    <!-- Generate Button -->
+                    <div class="md:col-span-2 lg:col-span-3 flex justify-end mt-4">
+                        <button type="submit" class="flex items-center justify-center bg-green-600 text-white font-semibold py-3 px-8 rounded-lg shadow-md hover:bg-green-700 transition duration-300">
+                            <i data-lucide="sparkles" class="mr-2"></i>
+                            Generate Advisory
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- SECTION 2: ADVISORY DASHBOARD (Initially hidden) -->
+            <section id="advisoryDashboard" class="hidden transition-opacity duration-500 ease-in-out">
+                <!-- Dashboard Header -->
+                <div class="flex flex-wrap justify-between items-center mb-6 bg-white p-6 rounded-2xl shadow-md">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-800">Your Plan for <span id="dashboardCropName" class="text-green-600"></span></h2>
+                        <p class="text-gray-500 mt-1">Based on your inputs: <span id="dashboardInputs" class="font-medium"></span></p>
+                    </div>
+                    <button id="resetButton" class="mt-4 sm:mt-0 flex items-center bg-gray-200 text-gray-700 font-semibold py-2 px-5 rounded-lg hover:bg-gray-300 transition">
+                        <i data-lucide="edit" class="mr-2 h-4 w-4"></i>
+                        Start New Plan
+                    </button>
+                </div>
+                
+                <!-- Main Grid: Timeline + Phases -->
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                    <!-- Left Side: Timeline & Charts -->
+                    <div class="lg:col-span-1 space-y-8">
+                        <!-- Timeline View -->
+                        <div class="bg-white p-6 rounded-2xl shadow-md">
+                            <h3 class="text-xl font-semibold text-gray-700 mb-4">Crop Lifecycle</h3>
+                            <div id="timelineContainer" class="relative">
+                                <!-- Timeline items will be injected here by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Charts -->
+                        <div class="bg-white p-6 rounded-2xl shadow-md">
+                            <h3 class="text-xl font-semibold text-gray-700 mb-4">Resource Schedule</h3>
+                            <canvas id="irrigationChart"></canvas>
+                        </div>
+                         <div class="bg-white p-6 rounded-2xl shadow-md">
+                            <h3 class="text-xl font-semibold text-gray-700 mb-4">Nutrient Ratio</h3>
+                            <canvas id="fertilizerChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Right Side: Phase-wise Guidance -->
+                    <div id="phaseContainer" class="lg:col-span-3 space-y-6">
+                       <!-- Phase cards will be injected here by JS -->
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+    
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // DOM Elements
+        const form = document.getElementById('advisoryForm');
+        const cropInputForm = document.getElementById('cropInputForm');
+        const advisoryDashboard = document.getElementById('advisoryDashboard');
+        const resetButton = document.getElementById('resetButton');
+        const soilPhSlider = document.getElementById('soilPh');
+        const soilPhValue = document.getElementById('soilPhValue');
+        
+        // Data for Crop Advisory
+        const advisoryData = {
+            Wheat: {
+                icon: 'grain',
+                color: 'yellow',
+                charts: {
+                    irrigation: { labels: ['CRI', 'Tillering', 'Jointing', 'Flowering', 'Dough'], data: [6, 5, 5, 6, 5] },
+                    fertilizer: { labels: ['Nitrogen (N)', 'Phosphorus (P)', 'Potassium (K)'], data: [120, 60, 40] }
+                },
+                phases: [
+                    { name: 'Cultivation', icon: 'spade', duration: 'Nov - Dec', details: 'Sow between November and December in well-prepared, fine tilth soil. Ideal temperature range is 15-20°C for germination. Ensure proper seed treatment before sowing.' },
+                    { name: 'Growth & Irrigation', icon: 'droplets', duration: 'Dec - Feb', details: 'First irrigation is critical at Crown Root Initiation (CRI) stage (21-25 days after sowing). Provide subsequent irrigations at 20-25 day intervals based on soil moisture.' },
+                    { name: 'Fertilizers & Nutrients', icon: 'flask-conical', duration: 'Dec - Jan', details: 'Apply a basal dose of DAP & MOP. Conduct the 1st top dressing with Urea after the first irrigation, and a 2nd top dressing at the late tillering stage.' },
+                    { name: 'Pest & Disease Mgmt.', icon: 'bug', duration: 'Jan - Mar', details: 'Monitor for Yellow Rust and Aphids. Use recommended fungicides/pesticides only if necessary. Ensure good air circulation within the crop canopy to reduce humidity.' },
+                    { name: 'Harvesting & Storage', icon: 'tractor', duration: 'Mar - Apr', details: 'Harvest when grains are hard and the straw is dry and brittle. Store produce in clean, dry, and fumigated bags or bins to prevent post-harvest losses.' }
+                ]
+            },
+            Onion: {
+                icon: 'carrot',
+                color: 'purple',
+                 charts: {
+                    irrigation: { labels: ['Transplant', 'Bulb Dev.', 'Maturity'], data: [4, 6, 3] },
+                    fertilizer: { labels: ['Nitrogen (N)', 'Phosphorus (P)', 'Potassium (K)'], data: [100, 50, 50] }
+                },
+                phases: [
+                    { name: 'Nursery & Cultivation', icon: 'spade', duration: 'Oct - Nov', details: 'Best sown in October-November. Requires well-drained, sandy loam soil with a pH of 6.0-7.0. Transplant seedlings when they are 40-45 days old.' },
+                    { name: 'Growth & Irrigation', icon: 'droplets', duration: 'Nov - Jan', details: 'Irrigate immediately after transplanting and then every 8-10 days depending on soil type and climate. Stop irrigation 15-20 days before harvesting for better bulb quality.' },
+                    { name: 'Fertilizers & Nutrients', icon: 'flask-conical', duration: 'Nov - Dec', details: 'Apply a balanced NPK fertilizer (e.g., 10-26-26) as a basal dose. Top dress with Urea at 30 and 45 days after transplanting to support vegetative growth.' },
+                    { name: 'Pest & Disease Mgmt.', icon: 'bug', duration: 'Dec - Feb', details: 'Monitor for Thrips and Purple Blotch. Use blue sticky traps for pests and ensure proper drainage to prevent fungal diseases like downy mildew.' },
+                    { name: 'Harvesting & Curing', icon: 'tractor', duration: 'Feb - Mar', details: 'Harvest when 75% of the tops have fallen over. Cure bulbs in a shaded, well-ventilated area for 10-15 days before storage to enhance shelf life.' }
+                ]
+            },
+            Maize: {
+                icon: 'wind',
+                color: 'amber',
+                charts: {
+                    irrigation: { labels: ['Knee-High', 'Tasseling', 'Silking', 'Grain Fill'], data: [5, 7, 7, 6] },
+                    fertilizer: { labels: ['Nitrogen (N)', 'Phosphorus (P)', 'Potassium (K)'], data: [120, 60, 40] }
+                },
+                phases: [
+                    { name: 'Sowing & Germination', icon: 'spade', duration: 'Jun - Jul', details: 'Sow in June-July with the onset of monsoon (Kharif season). Prepare the field with deep ploughing. Soil should be well-drained and fertile.' },
+                    { name: 'Growth & Irrigation', icon: 'droplets', duration: 'Jul - Sep', details: 'Critical irrigation stages are knee-high, tasseling, and grain filling. Maize is sensitive to water logging, so ensure proper drainage.' },
+                    { name: 'Fertilizers & Nutrients', icon: 'flask-conical', duration: 'Jul - Aug', details: 'Apply N, P, and K in a 120:60:40 kg/ha ratio. Apply full P & K and 1/3 N as basal. Apply remaining N in two splits at knee-high and pre-tasseling stages.' },
+                    { name: 'Pest & Disease Mgmt.', icon: 'bug', duration: 'Aug - Sep', details: 'Watch out for Fall Armyworm and Stem Borer. Use pheromone traps for monitoring and consult local advisories for integrated pest management (IPM) strategies.' },
+                    { name: 'Harvesting & Storage', icon: 'tractor', duration: 'Oct - Nov', details: 'Harvest when the husk turns yellowish-brown and grains are hard. Dry the cobs immediately to reduce moisture content below 15% for safe storage.' }
+                ]
+            }
+        };
+
+        const phaseColors = {
+            yellow: { bg: 'bg-yellow-50', text: 'text-yellow-800', border: 'border-yellow-200', iconBg: 'bg-yellow-100', iconText: 'text-yellow-600' },
+            purple: { bg: 'bg-purple-50', text: 'text-purple-800', border: 'border-purple-200', iconBg: 'bg-purple-100', iconText: 'text-purple-600' },
+            amber: { bg: 'bg-amber-50', text: 'text-amber-800', border: 'border-amber-200', iconBg: 'bg-amber-100', iconText: 'text-amber-600' },
+            green: { bg: 'bg-green-50', text: 'text-green-800', border: 'border-green-200', iconBg: 'bg-green-100', iconText: 'text-green-600' }
+        };
+
+        let irrigationChartInstance, fertilizerChartInstance;
+
+        // Functions
+        function showDashboard(cropName, soilType, soilPh) {
+            const data = advisoryData[cropName];
+            if (!data) return;
+
+            const timelineContainer = document.getElementById('timelineContainer');
+            const phaseContainer = document.getElementById('phaseContainer');
+            
+            // Clear previous content
+            timelineContainer.innerHTML = '';
+            phaseContainer.innerHTML = '';
+
+            // Update dashboard header
+            document.getElementById('dashboardCropName').textContent = cropName;
+            document.getElementById('dashboardInputs').textContent = `${soilType} Soil, pH ${soilPh}`;
+
+            // Populate timeline and phases
+            const colors = phaseColors[data.color] || phaseColors.green;
+            data.phases.forEach((phase, index) => {
+                // Create Timeline Item
+                const timelineItem = document.createElement('div');
+                timelineItem.className = 'timeline-item relative pl-12 pb-8';
+                timelineItem.innerHTML = `
+                    <div class="absolute left-0 top-0 flex items-center justify-center h-10 w-10 rounded-full ${colors.iconBg}">
+                        <i data-lucide="${phase.icon}" class="h-5 w-5 ${colors.iconText}"></i>
+                    </div>
+                    <div class="font-semibold text-gray-700">${phase.name}</div>
+                    <div class="text-sm text-gray-500">${phase.duration}</div>
+                `;
+                timelineContainer.appendChild(timelineItem);
+                
+                // Create Phase Card
+                const phaseCard = document.createElement('div');
+                phaseCard.className = `phase-card ${colors.bg} border ${colors.border} p-6 rounded-2xl`;
+                phaseCard.innerHTML = `
+                    <div class="flex items-center mb-4">
+                        <div class="flex items-center justify-center h-12 w-12 rounded-full ${colors.iconBg} mr-4">
+                           <i data-lucide="${phase.icon}" class="h-6 w-6 ${colors.iconText}"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold ${colors.text}">Phase ${index + 1}: ${phase.name}</h3>
+                            <p class="font-medium text-gray-500">${phase.duration}</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 leading-relaxed">${phase.details}</p>
+                `;
+                phaseContainer.appendChild(phaseCard);
+            });
+
+            lucide.createIcons(); // Re-render icons
+
+            // Update Charts
+            updateCharts(data.charts);
+            
+            // Animate transition
+            cropInputForm.classList.add('opacity-0');
+            setTimeout(() => {
+                cropInputForm.classList.add('hidden');
+                advisoryDashboard.classList.remove('hidden');
+                advisoryDashboard.classList.remove('opacity-0');
+            }, 500);
+        }
+
+        function updateCharts(chartData) {
+            const irrigationCtx = document.getElementById('irrigationChart').getContext('2d');
+            const fertilizerCtx = document.getElementById('fertilizerChart').getContext('2d');
+
+            if (irrigationChartInstance) irrigationChartInstance.destroy();
+            if (fertilizerChartInstance) fertilizerChartInstance.destroy();
+
+            irrigationChartInstance = new Chart(irrigationCtx, {
+                type: 'bar',
+                data: {
+                    labels: chartData.irrigation.labels,
+                    datasets: [{
+                        label: 'Watering Sessions',
+                        data: chartData.irrigation.data,
+                        backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, title: { display: true, text: 'Sessions / Month' } } }
+                }
+            });
+
+            fertilizerChartInstance = new Chart(fertilizerCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: chartData.fertilizer.labels,
+                    datasets: [{
+                        label: 'Nutrient Ratio (kg/ha)',
+                        data: chartData.fertilizer.data,
+                        backgroundColor: ['rgba(239, 68, 68, 0.7)', 'rgba(34, 197, 94, 0.7)', 'rgba(245, 158, 11, 0.7)'],
+                        borderColor: ['#fff'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'top' },
+                    }
+                }
+            });
+        }
+
+
+        function showForm() {
+            advisoryDashboard.classList.add('opacity-0');
+             setTimeout(() => {
+                advisoryDashboard.classList.add('hidden');
+                cropInputForm.classList.remove('hidden');
+                cropInputForm.classList.remove('opacity-0');
+                form.reset();
+                soilPhValue.textContent = '6.5';
+            }, 500);
+        }
+
+        // Event Listeners
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const formData = new FormData(form);
+            const cropName = formData.get('cropName');
+            const soilType = formData.get('soilType');
+            const soilPh = formData.get('soilPh');
+            
+            if (cropName) {
+                showDashboard(cropName, soilType, soilPh);
+            } else {
+                alert('Please select a crop to proceed.');
+            }
+        });
+        
+        soilPhSlider.addEventListener('input', (e) => {
+            soilPhValue.textContent = e.target.value;
+        });
+
+        resetButton.addEventListener('click', showForm);
+
+    </script>
+</body>
+</html>
+
